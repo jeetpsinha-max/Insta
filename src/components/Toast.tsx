@@ -16,7 +16,7 @@ interface ToastProps {
 
 export const Toast: React.FC<ToastProps> = ({ toasts, onDismiss }) => {
   return (
-    <div className="fixed bottom-5 right-5 z-50 space-y-3 max-w-md w-full px-4 pointer-events-none">
+    <div className="fixed bottom-5 right-0 sm:right-5 z-50 space-y-3 max-w-md w-full px-4 pointer-events-none">
       <AnimatePresence>
         {toasts.map((t) => (
           <motion.div

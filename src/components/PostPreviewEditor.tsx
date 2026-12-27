@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { GeneratedPost, SocialPlatform, SocialAccountConfig } from '../types';
-import { Send, Clock, Sparkles, RefreshCw, Layers, Edit3, Check, Trash2, ExternalLink, Hash, Copy, MessageSquare, Heart, Share, BarChart2 } from 'lucide-react';
+import { CopyIcon, Developed, Morph, Pop } from './Motion';
+import { Send, Clock, Sparkles, RefreshCw, Layers, Edit3, Check, Trash2, ExternalLink, Hash, MessageSquare, Heart, Share, BarChart2 } from 'lucide-react';
 
 interface PostPreviewEditorProps {
   posts: GeneratedPost[];
@@ -11,6 +12,7 @@ interface PostPreviewEditorProps {
   onUpdatePostContent: (postId: string, newContent: string) => void;
   onRefinePost: (post: GeneratedPost, instruction: string) => void;
   isRefining: boolean;
+  freshIds: string[];
 }
 
 const PLATFORM_STYLES: Record<SocialPlatform, { name: string; bg: string; border: string; badge: string; iconColor: string }> = {
@@ -29,12 +31,15 @@ export const PostPreviewEditor: React.FC<PostPreviewEditorProps> = ({
   onDeletePost,
   onUpdatePostContent,
   onRefinePost,
-  isRefining
+  isRefining,
+  freshIds
 }) => {
   const [editingPostId, setEditingPostId] = useState<string | null>(null);
   const [refineInstruction, setRefineInstruction] = useState<string>('');
   const [refiningPostId, setRefiningPostId] = useState<string | null>(null);
   const [scheduleTime, setScheduleTime] = useState<Record<string, string>>({});
+  /** The post sent for a rewrite: its new words develop when they arrive. */
+  const [refinedId, setRefinedId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const handleCopyText = (id: string, content: string) => {
@@ -46,6 +51,7 @@ export const PostPreviewEditor: React.FC<PostPreviewEditorProps> = ({
   const handleTriggerRefine = (post: GeneratedPost) => {
     if (!refineInstruction.trim()) return;
     onRefinePost(post, refineInstruction);
+    setRefinedId(post.id);
     setRefineInstruction('');
     setRefiningPostId(null);
   };
@@ -67,7 +73,7 @@ export const PostPreviewEditor: React.FC<PostPreviewEditorProps> = ({
           </p>
         </div>
         <span className="px-3 py-1 bg-amber-500/10 text-amber-400 border border-amber-500/20 text-xs font-bold rounded-xl">
-          {posts.length} Posts Prepared
+          <Pop value={posts.length} /> Posts Prepared
         </span>
       </div>
 
@@ -79,11 +85,13 @@ export const PostPreviewEditor: React.FC<PostPreviewEditorProps> = ({
           const isOverLimit = post.platform === 'twitter' && post.charCount > 280 && !post.threadItems;
           const isEditing = editingPostId === post.id;
           const isRefiningThis = refiningPostId === post.id;
+          const order = freshIds.indexOf(post.id);
 
           return (
             <div
               key={post.id}
-              className={`bg-slate-900 border rounded-2xl p-5 flex flex-col justify-between shadow-xl transition-all ${style.border}`}
+              className={`bg-slate-900 border rounded-2xl p-5 flex flex-col justify-between shadow-xl transition-colors ${order >= 0 ? 'build-in' : ''} ${style.border}`}
+              style={order >= 0 ? { animationDelay: `${order * 90}ms` } : undefined}
             >
               <div>
                 {/* Header: Platform & Account Info */}
@@ -152,9 +160,9 @@ export const PostPreviewEditor: React.FC<PostPreviewEditorProps> = ({
                         ))}
                       </div>
                     ) : (
-                      <div className="p-3.5 bg-slate-950/60 rounded-xl border border-slate-800/80 text-xs text-slate-200 whitespace-pre-wrap leading-relaxed font-sans">
+                      <Developed key={post.content} fresh={order >= 0 || refinedId === post.id} className="p-3.5 bg-slate-950/60 rounded-xl border border-slate-800/80 text-xs text-slate-200 whitespace-pre-wrap leading-relaxed font-sans">
                         {post.content}
-                      </div>
+                      </Developed>
                     )}
 
                     {/* Hashtag tags */}
@@ -174,7 +182,7 @@ export const PostPreviewEditor: React.FC<PostPreviewEditorProps> = ({
                 <div className="flex items-center justify-between text-xs py-2 border-t border-slate-800/60 mb-4">
                   <div className="flex items-center space-x-2">
                     <span className={isOverLimit ? 'text-rose-400 font-bold' : 'text-slate-400'}>
-                      {post.charCount} / {post.maxCharCount} chars
+                      <Pop value={post.charCount} /> / {post.maxCharCount} chars
                     </span>
                     {isOverLimit && (
                       <span className="text-[10px] bg-rose-500/20 text-rose-300 px-2 py-0.5 rounded font-bold">
@@ -188,7 +196,7 @@ export const PostPreviewEditor: React.FC<PostPreviewEditorProps> = ({
                       onClick={() => handleCopyText(post.id, post.content)}
                       className="p-1.5 text-slate-400 hover:text-white rounded-lg bg-slate-800/60 hover:bg-slate-800 text-[11px] flex items-center space-x-1"
                     >
-                      {copiedId === post.id ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                      <CopyIcon copied={copiedId === post.id} />
                       <span>{copiedId === post.id ? 'Copied' : 'Copy'}</span>
                     </button>
 
@@ -201,6 +209,7 @@ export const PostPreviewEditor: React.FC<PostPreviewEditorProps> = ({
                     </button>
 
                     <button
+                      id={`refine-${post.id}`}
                       onClick={() => setRefiningPostId(isRefiningThis ? null : post.id)}
                       className="px-2.5 py-1 text-amber-300 hover:text-white rounded-lg bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/20 text-[11px] font-bold flex items-center space-x-1"
                     >
@@ -212,7 +221,7 @@ export const PostPreviewEditor: React.FC<PostPreviewEditorProps> = ({
 
                 {/* Gemini Refine Modal input */}
                 {isRefiningThis && (
-                  <div className="p-3 bg-slate-950 rounded-xl border border-amber-500/40 space-y-2 mb-4 animate-fade-in text-xs">
+                  <Morph from={`refine-${post.id}`} className="p-3 bg-slate-950 rounded-xl border border-amber-500/40 space-y-2 mb-4 text-xs">
                     <div className="font-bold text-amber-400 flex items-center space-x-1">
                       <Sparkles className="w-3.5 h-3.5" />
                       <span>Gemini Refinement Request</span>
@@ -240,7 +249,7 @@ export const PostPreviewEditor: React.FC<PostPreviewEditorProps> = ({
                         <span>Apply Refinement</span>
                       </button>
                     </div>
-                  </div>
+                  </Morph>
                 )}
               </div>
 
@@ -278,7 +287,7 @@ export const PostPreviewEditor: React.FC<PostPreviewEditorProps> = ({
                 >
                   {post.status === 'published' ? (
                     <>
-                      <Check className="w-4 h-4" />
+                      <Check className="tick w-4 h-4" />
                       <span>Published to Channel</span>
                     </>
                   ) : (

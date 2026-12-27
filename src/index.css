@@ -1,1 +1,63 @@
 @import "tailwindcss";
+
+/*
+ * Motion: short, and only where something changed or is being worked on.
+ * Only transform, opacity, filter and clip-path move. With reduced motion on, nothing does.
+ */
+@theme {
+  --animate-fade-in: rise 300ms cubic-bezier(0.16, 1, 0.3, 1);
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(8px); }
+  }
+}
+
+@keyframes build-in { from { opacity: 0; transform: translateY(14px) scale(0.98); } }
+@keyframes pop { from { opacity: 0; transform: translateY(0.4em) scale(0.86); filter: blur(3px); } }
+@keyframes tick { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes shimmer { from { background-position: 140% 0; } to { background-position: -60% 0; } }
+@keyframes drift { from { transform: translate3d(-60%, 0, 0); } to { transform: translate3d(60%, 0, 0); } }
+
+@layer components {
+  .build-in { animation: build-in 300ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+  .pop { display: inline-block; animation: pop 300ms cubic-bezier(0.16, 1, 0.3, 1); }
+  .tick { animation: tick 200ms cubic-bezier(0.16, 1, 0.3, 1); }
+  .shimmer {
+    color: transparent;
+    background: linear-gradient(100deg, rgb(255 255 255 / 0.62) 40%, #fff 50%, rgb(255 255 255 / 0.62) 60%) 0 0 / 250% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    animation: shimmer 1.8s linear infinite;
+  }
+  /* A placeholder line: a soft patch of light drifts over each one at its own pace. */
+  .organic { position: relative; overflow: hidden; border-radius: 6px; background: var(--color-slate-800); }
+  .organic::after {
+    content: "";
+    position: absolute;
+    inset: -60% 0;
+    background: radial-gradient(closest-side, rgb(245 158 11 / 0.28), transparent);
+    animation: drift 1.9s ease-in-out infinite;
+  }
+  .organic:nth-child(2n)::after { animation-duration: 2.5s; }
+  .organic:nth-child(3n)::after { animation-duration: 3.1s; }
+  /* Two icons in one place: the one in use is sharp, the other is small and gone. */
+  .icons { position: relative; display: inline-block; }
+  .icons > svg { position: absolute; inset: 0; opacity: 0; transform: scale(0.5); filter: blur(3px); transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1), opacity 200ms ease-out, filter 200ms ease-out; }
+  .icons > svg[data-on="true"] { opacity: 1; transform: none; filter: none; }
+  /* Overlapping circles that move apart under a finger, the mouse or the keyboard. */
+  .group-row > * { transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1); }
+  .group-row > * + * { margin-left: -0.6rem; }
+  .group-row:is(:hover, :active, :focus-visible) > *:not(:first-child) { transform: translateX(calc(var(--i) * 0.6rem)); }
+  /* The plus and its buttons share one gooey blob while they part. */
+  .goo > * { transition: transform 300ms cubic-bezier(0.16, 1, 0.3, 1), opacity 200ms ease-out; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .shimmer { color: inherit; background: none; }
+  .organic::after { content: none; }
+}
