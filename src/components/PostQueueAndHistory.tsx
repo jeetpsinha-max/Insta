@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { GeneratedPost, SocialPlatform } from '../types';
+import { Pop } from './Motion';
 import { Clock, CheckCircle2, AlertCircle, Eye, ThumbsUp, Share2, MessageCircle, Send, Trash2, ExternalLink, Filter, Calendar } from 'lucide-react';
 
 interface PostQueueAndHistoryProps {
@@ -51,7 +52,7 @@ export const PostQueueAndHistory: React.FC<PostQueueAndHistoryProps> = ({
                 : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
             }`}
           >
-            All Posts ({posts.length})
+            All Posts (<Pop value={posts.length} />)
           </button>
 
           <button
@@ -62,7 +63,7 @@ export const PostQueueAndHistory: React.FC<PostQueueAndHistoryProps> = ({
                 : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
             }`}
           >
-            Scheduled Queue ({scheduledCount})
+            Scheduled Queue (<Pop value={scheduledCount} />)
           </button>
 
           <button
@@ -73,7 +74,7 @@ export const PostQueueAndHistory: React.FC<PostQueueAndHistoryProps> = ({
                 : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
             }`}
           >
-            Published ({publishedCount})
+            Published (<Pop value={publishedCount} />)
           </button>
 
           <button
@@ -84,7 +85,7 @@ export const PostQueueAndHistory: React.FC<PostQueueAndHistoryProps> = ({
                 : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
             }`}
           >
-            Drafts ({draftCount})
+            Drafts (<Pop value={draftCount} />)
           </button>
         </div>
       </div>

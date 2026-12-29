@@ -25,12 +25,12 @@ export const Navbar: React.FC<NavbarProps> = ({
           {/* Logo & Brand */}
           <div className="flex items-center space-x-3 cursor-pointer" onClick={() => setActiveTab('spark')}>
             <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-500 via-orange-500 to-rose-500 flex items-center justify-center shadow-lg shadow-orange-500/20">
-              <Sparkles className="w-5 h-5 text-white animate-pulse" />
+              <Sparkles className="w-5 h-5 text-white" />
             </div>
             <div>
               <div className="flex items-center space-x-2">
-                <span className="font-bold text-lg tracking-tight text-white">Social Spark</span>
-                <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                <span className="font-bold text-lg tracking-tight whitespace-nowrap text-white">Social Spark</span>
+                <span className="hidden sm:inline-block whitespace-nowrap px-2 py-0.5 text-xs font-semibold rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20">
                   Gemini AI
                 </span>
               </div>
@@ -39,7 +39,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
 
           {/* Navigation Tabs */}
-          <nav id="nav-tabs" className="hidden md:flex items-center space-x-1 bg-slate-800/60 p-1 rounded-xl border border-slate-700/60">
+          <nav id="nav-tabs" className="hidden xl:flex items-center space-x-1 bg-slate-800/60 p-1 rounded-xl border border-slate-700/60">
             <button
               id="tab-btn-spark"
               onClick={() => setActiveTab('spark')}
@@ -119,7 +119,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       </div>
 
       {/* Mobile Bar */}
-      <div className="md:hidden flex border-t border-slate-800 bg-slate-900/95 px-2 py-1 justify-around text-xs font-medium text-slate-300">
+      <div className="xl:hidden flex border-t border-slate-800 bg-slate-900/95 px-2 py-1 justify-around text-xs font-medium text-slate-300">
         <button
           onClick={() => setActiveTab('spark')}
           className={`flex flex-col items-center py-1.5 px-3 rounded-lg ${activeTab === 'spark' ? 'text-amber-400 font-bold' : ''}`}

@@ -1,10 +1,13 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Sparkles, FileText, Check, Plus, RefreshCw, Layers, Wand2, Hash, Smile, Link, SlidersHorizontal, ArrowRight } from 'lucide-react';
 import { GenerationOptions, PostTone, SocialPlatform } from '../types';
+import { shake } from '../lib/motion';
+import { Pop } from './Motion';
 
 interface SparkGeneratorProps {
   onGenerate: (options: GenerationOptions) => void;
   isGenerating: boolean;
+  failures: number;
   selectedDoc: { id: string; title: string; text: string; webViewLink?: string } | null;
   onOpenDocPicker: () => void;
   onClearDoc: () => void;
@@ -30,6 +33,7 @@ const PLATFORMS: { id: SocialPlatform; label: string; color: string }[] = [
 export const SparkGenerator: React.FC<SparkGeneratorProps> = ({
   onGenerate,
   isGenerating,
+  failures,
   selectedDoc,
   onOpenDocPicker,
   onClearDoc
@@ -41,6 +45,11 @@ export const SparkGenerator: React.FC<SparkGeneratorProps> = ({
   const [includeEmojis, setIncludeEmojis] = useState<boolean>(true);
   const [customCTA, setCustomCTA] = useState<string>('');
   const [splitTwitterThreads, setSplitTwitterThreads] = useState<boolean>(true);
+
+  const submitRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (failures > 0 && submitRef.current) shake(submitRef.current);
+  }, [failures]);
 
   const togglePlatform = (p: SocialPlatform) => {
     if (selectedPlatforms.includes(p)) {
@@ -77,7 +86,7 @@ export const SparkGenerator: React.FC<SparkGeneratorProps> = ({
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div>
             <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-amber-500/10 text-amber-400 text-xs font-bold border border-amber-500/20 mb-2">
-              <Sparkles className="w-3.5 h-3.5 animate-spin" />
+              <Sparkles className="w-3.5 h-3.5" />
               <span>POWERED BY GEMINI 2.5 FLASH</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
@@ -90,12 +99,14 @@ export const SparkGenerator: React.FC<SparkGeneratorProps> = ({
 
           {/* Quick Stats or CTA */}
           <div className="bg-slate-800/80 border border-slate-700/80 p-3.5 rounded-2xl flex items-center space-x-3">
-            <div className="p-2.5 bg-gradient-to-tr from-amber-500 to-orange-500 rounded-xl text-white">
-              <Wand2 className="w-5 h-5" />
+            <div className="group-row flex" aria-hidden="true">
+              {PLATFORMS.filter((p) => selectedPlatforms.includes(p.id)).map((p, i) => (
+                <span key={p.id} style={{ '--i': i } as React.CSSProperties} className={`pop w-9 h-9 rounded-full ring-2 ring-slate-800 flex items-center justify-center text-xs font-extrabold text-white ${p.color}`}>{p.label[0]}</span>
+              ))}
             </div>
             <div>
               <div className="text-xs text-slate-400 font-medium">Selected Channels</div>
-              <div className="text-sm font-bold text-white">{selectedPlatforms.length} Active Platforms</div>
+              <div className="text-sm font-bold text-white"><Pop value={selectedPlatforms.length} /> Active Platforms</div>
             </div>
           </div>
         </div>
@@ -178,7 +189,7 @@ export const SparkGenerator: React.FC<SparkGeneratorProps> = ({
                 >
                   <div className={`w-3 h-3 rounded-full ${p.color}`} />
                   <span>{p.label}</span>
-                  {isSelected && <Check className="w-3.5 h-3.5 text-amber-400" />}
+                  {isSelected && <Check className="tick w-3.5 h-3.5 text-amber-400" />}
                 </button>
               );
             })}
@@ -207,7 +218,7 @@ export const SparkGenerator: React.FC<SparkGeneratorProps> = ({
                 >
                   <div className="flex items-center justify-between mb-1">
                     <span className="font-bold text-xs text-white">{t.label}</span>
-                    {isSelected && <Check className="w-3.5 h-3.5 text-amber-400" />}
+                    {isSelected && <Check className="tick w-3.5 h-3.5 text-amber-400" />}
                   </div>
                   <p className="text-[11px] text-slate-400">{t.desc}</p>
                 </div>
@@ -236,7 +247,7 @@ export const SparkGenerator: React.FC<SparkGeneratorProps> = ({
                 <span className="font-semibold">Auto-Generate Hashtags</span>
               </div>
               <div className={`w-4 h-4 rounded border flex items-center justify-center ${includeHashtags ? 'bg-amber-500 border-amber-500' : 'border-slate-700'}`}>
-                {includeHashtags && <Check className="w-3 h-3 text-slate-950 font-bold" />}
+                {includeHashtags && <Check className="tick w-3 h-3 text-slate-950 font-bold" />}
               </div>
             </div>
 
@@ -252,7 +263,7 @@ export const SparkGenerator: React.FC<SparkGeneratorProps> = ({
                 <span className="font-semibold">Optimized Emojis</span>
               </div>
               <div className={`w-4 h-4 rounded border flex items-center justify-center ${includeEmojis ? 'bg-amber-500 border-amber-500' : 'border-slate-700'}`}>
-                {includeEmojis && <Check className="w-3 h-3 text-slate-950 font-bold" />}
+                {includeEmojis && <Check className="tick w-3 h-3 text-slate-950 font-bold" />}
               </div>
             </div>
 
@@ -268,7 +279,7 @@ export const SparkGenerator: React.FC<SparkGeneratorProps> = ({
                 <span className="font-semibold">Split Twitter Threads</span>
               </div>
               <div className={`w-4 h-4 rounded border flex items-center justify-center ${splitTwitterThreads ? 'bg-amber-500 border-amber-500' : 'border-slate-700'}`}>
-                {splitTwitterThreads && <Check className="w-3 h-3 text-slate-950 font-bold" />}
+                {splitTwitterThreads && <Check className="tick w-3 h-3 text-slate-950 font-bold" />}
               </div>
             </div>
           </div>
@@ -291,20 +302,21 @@ export const SparkGenerator: React.FC<SparkGeneratorProps> = ({
         {/* Generate Button */}
         <div className="pt-2">
           <button
+            ref={submitRef}
             type="submit"
             disabled={isGenerating || (!selectedDoc && !customPrompt.trim())}
-            className="w-full py-4 bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 hover:from-amber-400 hover:to-rose-400 disabled:opacity-50 text-white rounded-2xl text-base font-extrabold transition-all shadow-xl shadow-orange-500/25 flex items-center justify-center space-x-3 cursor-pointer"
+            className="group w-full py-4 bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 hover:from-amber-400 hover:to-rose-400 disabled:opacity-50 text-white rounded-2xl text-base font-extrabold transition-all shadow-xl shadow-orange-500/25 flex items-center justify-center space-x-3 cursor-pointer"
           >
             {isGenerating ? (
               <>
                 <RefreshCw className="w-5 h-5 animate-spin" />
-                <span>Gemini is Crafting Your Posts...</span>
+                <span className="shimmer">Gemini is Crafting Your Posts...</span>
               </>
             ) : (
               <>
                 <Sparkles className="w-5 h-5" />
                 <span>Spark Social Posts with Gemini AI</span>
-                <ArrowRight className="w-5 h-5" />
+                <ArrowRight className="w-5 h-5 transition-transform duration-150 group-hover:translate-x-1 group-active:translate-x-1" />
               </>
             )}
           </button>

@@ -7,12 +7,14 @@ import { SocialAccountsPanel } from './components/SocialAccountsPanel';
 import { AutomationSettings } from './components/AutomationSettings';
 import { GoogleDocPickerModal } from './components/GoogleDocPickerModal';
 import { Toast, ToastMessage } from './components/Toast';
+import { NewPost, PostsBeingWritten } from './components/Motion';
 import { 
   GeneratedPost, 
   SocialAccountConfig, 
   UserAuthStatus, 
   GenerationOptions, 
-  AutomationRule 
+  AutomationRule,
+  SocialPlatform
 } from './types';
 import { 
   fetchPostsFromDb, 
@@ -39,6 +41,11 @@ export default function App() {
   
   const [isDocPickerOpen, setIsDocPickerOpen] = useState<boolean>(false);
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
+  const [writingFor, setWritingFor] = useState<SocialPlatform[]>([]);
+  /** Posts from the last generation: they arrive one by one. */
+  const [freshIds, setFreshIds] = useState<string[]>([]);
+  /** Counts failed generations, so each one shakes the button. */
+  const [failures, setFailures] = useState(0);
   const [isRefining, setIsRefining] = useState<boolean>(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
@@ -103,6 +110,7 @@ export default function App() {
 
   const handleGeneratePosts = async (options: GenerationOptions) => {
     setIsGenerating(true);
+    setWritingFor(options.platforms);
     try {
       const res = await fetch('/api/gemini/generate', {
         method: 'POST',
@@ -115,16 +123,20 @@ export default function App() {
         const createdPosts: GeneratedPost[] = data.posts;
         
         // Save to Firestore / local DB
+        const ids: string[] = [];
         for (const post of createdPosts) {
-          await savePostToDb(post);
+          ids.push(await savePostToDb(post));
         }
+        setFreshIds(ids);
 
         await loadAllPosts();
         addToast('success', 'Gemini Spark Generated!', `Created ${createdPosts.length} posts tailored for your channels.`);
       } else {
+        setFailures(n => n + 1);
         addToast('error', 'Generation Error', 'Gemini did not return post items.');
       }
     } catch (err: any) {
+      setFailures(n => n + 1);
       addToast('error', 'Generation Exception', err.message || 'Error communicating with Gemini endpoint.');
     } finally {
       setIsGenerating(false);
@@ -232,7 +244,7 @@ export default function App() {
       />
 
       {/* Main Body */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      <main className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-8 ${activeTab === 'spark' ? 'pb-8' : 'pb-28'}`}>
         
         {/* Tab 1: Spark Studio */}
         {activeTab === 'spark' && (
@@ -240,10 +252,13 @@ export default function App() {
             <SparkGenerator
               onGenerate={handleGeneratePosts}
               isGenerating={isGenerating}
+              failures={failures}
               selectedDoc={selectedDoc}
               onOpenDocPicker={() => setIsDocPickerOpen(true)}
               onClearDoc={() => setSelectedDoc(null)}
             />
+
+            {isGenerating && <PostsBeingWritten platforms={writingFor} />}
 
             {/* Generated Posts Editor Grid */}
             <PostPreviewEditor
@@ -255,6 +270,7 @@ export default function App() {
               onUpdatePostContent={handleUpdatePostContent}
               onRefinePost={handleRefinePost}
               isRefining={isRefining}
+              freshIds={freshIds}
             />
           </div>
         )}
@@ -302,6 +318,10 @@ export default function App() {
           addToast('success', 'Google Doc Connected', `Loaded "${doc.title}" into Spark Studio.`);
         }}
       />
+
+      {activeTab !== 'spark' && (
+        <NewPost onText={() => setActiveTab('spark')} onDoc={() => { setActiveTab('spark'); setIsDocPickerOpen(true); }} />
+      )}
 
       {/* Toast Notifications */}
       <Toast toasts={toasts} onDismiss={removeToast} />
