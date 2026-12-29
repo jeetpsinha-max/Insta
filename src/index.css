@@ -61,3 +61,12 @@
   .shimmer { color: inherit; background: none; }
   .organic::after { content: none; }
 }
+
+/* An iPhone zooms the whole page in when a text box smaller than 16px is tapped. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
