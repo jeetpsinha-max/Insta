@@ -3,24 +3,55 @@ import path from "path";
 import { createServer as createViteServer } from "vite";
 import { GoogleGenAI } from "@google/genai";
 import dotenv from "dotenv";
+import { createRateLimiter, limitFields } from "./apiLimits";
+import { makePostRoutes } from "./postRoutes";
 
 dotenv.config();
 
 export const app = express();
 const PORT = process.env.PORT || 3000;
 
-app.use(express.json());
+// Cloud Run (where AI Studio apps are deployed) sits behind Google's proxy, so
+// trust one proxy hop there to see each visitor's real IP. Elsewhere, set
+// TRUST_PROXY=1 only if a proxy you control is in front of this server.
+if (process.env.K_SERVICE || process.env.TRUST_PROXY === "1") {
+  app.set("trust proxy", 1);
+}
 
-// Security & Rate Limit Middleware
+app.use(express.json({ limit: "64kb" }));
+
+// Cross-origin access: the studio's own page is served from this same server,
+// so it needs no CORS header. Other sites are only let in when ALLOWED_ORIGIN
+// names them (comma-separated). This used to be "*", which let any website
+// call the AI routes from its visitors' browsers.
+const allowedOrigins = (process.env.ALLOWED_ORIGIN || "")
+  .split(",")
+  .map((o) => o.trim())
+  .filter(Boolean);
+
 app.use((req: Request, res: Response, next: NextFunction) => {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-  res.setHeader('X-RateLimit-Limit', '100');
-  res.setHeader('X-RateLimit-Remaining', '99');
-  res.setHeader('X-RateLimit-Reset', Math.floor(Date.now() / 1000 + 3600).toString());
+  const origin = req.headers.origin;
+  if (origin && allowedOrigins.includes(origin)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Vary", "Origin");
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  }
+  if (req.method === "OPTIONS") return res.sendStatus(204);
   next();
 });
+
+// Real limits on the routes that call Gemini (the old headers here were fixed
+// numbers and limited nothing).
+export const aiRateLimiter = createRateLimiter();
+const aiRoutes = [
+  "/api/gemini/ask",
+  "/api/gemini/generate",
+  "/api/gemini/refine",
+  "/api/captions/generate",
+  "/api/reels/storyboard",
+];
+app.use(aiRoutes, aiRateLimiter, limitFields);
 
 // Initialize Gemini Client Helper
 const getGeminiClient = (): GoogleGenAI | null => {
@@ -85,12 +116,17 @@ app.post("/api/gemini/ask", async (req: Request, res: Response) => {
     console.error("Gemini API Error in Insta:", error);
     return res.status(500).json({
       error: "Internal Server Error",
-      message: error.message || "An error occurred while communicating with Gemini AI.",
+      message: "An error occurred while communicating with Gemini AI.",
       fallback_answer: `[Insta AI Fallback] Service offline. Prompt: "${req.body?.prompt}".`,
       status: "error"
     });
   }
 });
+
+// 2b. The studio's Generate and Refine buttons
+const postRoutes = makePostRoutes(getGeminiClient);
+app.post("/api/gemini/generate", postRoutes.generate);
+app.post("/api/gemini/refine", postRoutes.refine);
 
 // 3. Generate Viral Captions & Hashtags
 app.post("/api/captions/generate", async (req: Request, res: Response) => {
@@ -117,7 +153,7 @@ app.post("/api/captions/generate", async (req: Request, res: Response) => {
     res.json(JSON.parse(response.text || "{}"));
   } catch (error: any) {
     console.error("Caption generation error:", error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: "AI request failed. Please try again." });
   }
 });
 
@@ -149,7 +185,7 @@ app.post("/api/reels/storyboard", async (req: Request, res: Response) => {
     res.json(JSON.parse(response.text || "{}"));
   } catch (error: any) {
     console.error("Storyboard generation error:", error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: "AI request failed. Please try again." });
   }
 });
 
